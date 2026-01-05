@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>SENS Teklif & Fiyat Hesap</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- PDF -->
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <img class="logo" src="logo.png" alt="SENS" />
+      <div class="title">Fiyat Hesaplama</div>
+      <div class="subtitle">SENS Smart Mirror</div>
+    </header>
+
+    <section class="card">
+      <div class="seg" role="tablist" aria-label="Ürün Tipi">
+        <button id="btnRect" class="segbtn active" type="button" role="tab" aria-selected="true">Dikdörtgen</button>
+        <button id="btnRound" class="segbtn" type="button" role="tab" aria-selected="false">Yuvarlak</button>
+      </div>
+
+      <div class="grid">
+        <label class="field">
+          <span>Müşteri Adı (opsiyonel)</span>
+          <input id="customer" inputmode="text" placeholder="Örn: Ahmet Bey" />
+        </label>
+
+        <div id="rectFields" class="row">
+          <label class="field">
+            <span>En (cm)</span>
+            <input id="wCm" inputmode="decimal" placeholder="Örn: 70" />
+          </label>
+          <label class="field">
+            <span>Boy (cm)</span>
+            <input id="hCm" inputmode="decimal" placeholder="Örn: 100" />
+          </label>
+        </div>
+
+        <div id="roundFields" class="row hidden">
+          <label class="field">
+            <span>Çap (cm)</span>
+            <input id="dCm" inputmode="decimal" placeholder="Örn: 80" />
+          </label>
+          <div class="hint">
+            Yuvarlak alan hesabı: <b>çap × çap</b> (kare gibi)
+          </div>
+        </div>
+
+        <div class="kv">
+          <div class="kvrow"><div class="k">Alan</div><div id="areaOut" class="v">-</div></div>
+          <div class="kvrow"><div class="k">Baz Fiyat</div><div id="baseOut" class="v">-</div></div>
+        </div>
+        <div id="rangeWarn" class="warn hidden">Alan tablo aralıklarının dışında. Ölçüleri kontrol et.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardHead">
+        <div class="cardTitle">Opsiyonlar</div>
+        <div class="chip">
+          <span>KDV</span>
+          <input id="kdvRate" inputmode="decimal" value="20" />
+          <span>%</span>
+        </div>
+      </div>
+
+      <div id="options" class="optionsGrid"></div>
+
+      <div class="totalsBox">
+        <div class="kvrow"><div class="k">Opsiyon Toplamı</div><div id="optOut" class="v">₺0,00</div></div>
+        <div class="kvrow"><div class="k">Ara Toplam (KDV Hariç)</div><div id="totalExOut" class="v">-</div></div>
+        <div class="kvrow"><div class="k">KDV Tutarı</div><div id="kdvOut" class="v">-</div></div>
+        <div class="kvrow big"><div class="k">Genel Toplam (KDV Dahil)</div><div id="totalIncOut" class="v">-</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardTitle">Teklif Özeti</div>
+      <div id="summary" class="summary"></div>
+
+      <div class="actions">
+        <button id="btnCopy" class="btn" type="button">Teklif Metnini Kopyala</button>
+        <button id="btnPdf" class="btn primary" type="button">PDF Teklif Oluştur</button>
+      </div>
+      <div class="small">PDF, profesyonel teklif/fatura düzeninde oluşturulur.</div>
+    </section>
+
+    <footer class="footer">© SENS Smart Mirror</footer>
+  </div>
+
+  <!-- PDF için profesyonel teklif şablonu (ekranda görünmez) -->
+  <div id="invoice" class="invoice hidden" aria-hidden="true">
+    <div class="inv-head">
+      <div class="inv-brand">
+        <img class="inv-logo" src="logo.png" alt="SENS" />
+        <div>
+          <div class="inv-name">SENS Smart Mirror</div>
+          <div class="inv-sub">Teklif / Proforma</div>
+        </div>
+      </div>
+      <div class="inv-meta">
+        <div><span>Teklif No:</span> <b id="invNo">-</b></div>
+        <div><span>Tarih:</span> <b id="invDate">-</b></div>
+        <div><span>Müşteri:</span> <b id="invCustomer">-</b></div>
+      </div>
+    </div>
+
+    <div class="inv-section">
+      <div class="inv-title">Ürün Bilgileri</div>
+      <div class="inv-grid">
+        <div><span>Ürün Tipi</span><b id="invType">-</b></div>
+        <div><span>Ölçü</span><b id="invSize">-</b></div>
+        <div><span>Alan</span><b id="invArea">-</b></div>
+        <div><span>KDV Oranı</span><b id="invKdvRate">-</b></div>
+      </div>
+    </div>
+
+    <div class="inv-section">
+      <div class="inv-title">Kalemler</div>
+      <table class="inv-table" role="table">
+        <thead>
+          <tr>
+            <th style="width:54%;">Açıklama</th>
+            <th style="width:16%;">Adet</th>
+            <th style="width:15%;">Birim</th>
+            <th style="width:15%; text-align:right;">Tutar</th>
+          </tr>
+        </thead>
+        <tbody id="invLines"></tbody>
+      </table>
+    </div>
+
+    <div class="inv-foot">
+      <div class="inv-notes">
+        <div class="inv-title">Notlar</div>
+        <ul>
+          <li>Bu belge bilgilendirme amaçlıdır; üretim detayları (desen/ölçü/opsiyon) teyide tabidir.</li>
+          <li>Fiyatlar KDV oranına göre hesaplanmıştır.</li>
+        </ul>
+      </div>
+      <div class="inv-totals">
+        <div class="trow"><span>Ara Toplam (KDV Hariç)</span><b id="invTotalEx">-</b></div>
+        <div class="trow"><span>KDV Tutarı</span><b id="invKdvAmt">-</b></div>
+        <div class="trow grand"><span>Genel Toplam (KDV Dahil)</span><b id="invTotalInc">-</b></div>
+      </div>
+    </div>
+
+    <div class="inv-sign">
+      <div class="sig-box">
+        <div class="sig-title">Hazırlayan</div>
+        <div class="sig-line"></div>
+        <div class="sig-sub">SENS Smart Mirror</div>
+      </div>
+      <div class="sig-box">
+        <div class="sig-title">Onay / İmza</div>
+        <div class="sig-line"></div>
+        <div class="sig-sub">Müşteri</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
